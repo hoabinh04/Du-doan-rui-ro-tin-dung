@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dự đoán Rủi ro Tín dụng</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f4f4f4;
+        }
+        .input-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input {
+            width: 100%;
+            padding: 8px;
+            box-sizing: border-box;
+        }
+        button {
+            padding: 10px 20px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        #result {
+            margin-top: 20px;
+            padding: 10px;
+            border: 1px solid #ddd;
+            display: none;
+        }
+        .error {
+            color: red;
+        }
+    </style>
+</head>
+<body>
+    <h2>Dự đoán Rủi ro Tín dụng</h2>
+    <div class="input-group">
+        <label for="revolvingUtilization">RevolvingUtilizationOfUnsecuredLines:</label>
+        <input type="number" id="revolvingUtilization" step="0.01" placeholder="Nhập giá trị">
+    </div>
+    <div class="input-group">
+        <label for="age">Age:</label>
+        <input type="number" id="age" step="1" placeholder="Nhập tuổi">
+    </div>
+    <div class="input-group">
+        <label for="num30_59PastDue">NumberOfTime30-59DaysPastDueNotWorse:</label>
+        <input type="number" id="num30_59PastDue" step="1" placeholder="Nhập giá trị">
+    </div>
+    <div class="input-group">
+        <label for="debtRatio">DebtRatio:</label>
+        <input type="number" id="debtRatio" step="0.01" placeholder="Nhập giá trị">
+    </div>
+    <div class="input-group">
+        <label for="monthlyIncome">MonthlyIncome:</label>
+        <input type="number" id="monthlyIncome" step="1" placeholder="Nhập thu nhập">
+    </div>
+    <div class="input-group">
+        <label for="numOpenCreditLines">NumberOfOpenCreditLinesAndLoans:</label>
+        <input type="number" id="numOpenCreditLines" step="1" placeholder="Nhập giá trị">
+    </div>
+    <div class="input-group">
+        <label for="num90DaysLate">NumberOfTimes90DaysLate:</label>
+        <input type="number" id="num90DaysLate" step="1" placeholder="Nhập giá trị">
+    </div>
+    <div class="input-group">
+        <label for="numRealEstateLoans">NumberRealEstateLoansOrLines:</label>
+        <input type="number" id="numRealEstateLoans" step="1" placeholder="Nhập giá trị">
+    </div>
+    <div class="input-group">
+        <label for="num60_89PastDue">NumberOfTime60-89DaysPastDueNotWorse:</label>
+        <input type="number" id="num60_89PastDue" step="1" placeholder="Nhập giá trị">
+    </div>
+    <div class="input-group">
+        <label for="numDependents">NumberOfDependents:</label>
+        <input type="number" id="numDependents" step="1" placeholder="Nhập giá trị">
+    </div>
+    <button onclick="predict()">Dự đoán</button>
+    <div id="result"></div>
+
+    <script>
+        async function predict() {
+            const data = {
+                RevolvingUtilizationOfUnsecuredLines: parseFloat(document.getElementById('revolvingUtilization').value) || 0,
+                age: parseFloat(document.getElementById('age').value) || 0,
+                NumberOfTime30_59DaysPastDueNotWorse: parseFloat(document.getElementById('num30_59PastDue').value) || 0,
+                DebtRatio: parseFloat(document.getElementById('debtRatio').value) || 0,
+                MonthlyIncome: parseFloat(document.getElementById('monthlyIncome').value) || 0,
+                NumberOfOpenCreditLinesAndLoans: parseFloat(document.getElementById('numOpenCreditLines').value) || 0,
+                NumberOfTimes90DaysLate: parseFloat(document.getElementById('num90DaysLate').value) || 0,
+                NumberRealEstateLoansOrLines: parseFloat(document.getElementById('numRealEstateLoans').value) || 0,
+                NumberOfTime60_89DaysPastDueNotWorse: parseFloat(document.getElementById('num60_89PastDue').value) || 0,
+                NumberOfDependents: parseFloat(document.getElementById('numDependents').value) || 0
+            };
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                const result = await response.json();
+
+                const resultDiv = document.getElementById('result');
+                resultDiv.style.display = 'block';
+                if (result.error) {
+                    resultDiv.innerHTML = `<p class="error">${result.error}</p>`;
+                } else {
+                    resultDiv.innerHTML = `
+                        <h3>Kết quả dự đoán:</h3>
+                        <p>Xác suất lớp 0 (Không rủi ro): ${(result.probability_class0 * 100).toFixed(2)}%</p>
+                        <p>Xác suất lớp 1 (Rủi ro): ${(result.probability_class1 * 100).toFixed(2)}%</p>
+                    `;
+                }
+            } catch (error) {
+                console.error('Lỗi khi gọi API:', error);
+                document.getElementById('result').innerHTML = `<p class="error">Có lỗi xảy ra: ${error.message}. Vui lòng kiểm tra server.</p>`;
+                document.getElementById('result').style.display = 'block';
+            }
+        }
+    </script>
+</body>
+</html>
